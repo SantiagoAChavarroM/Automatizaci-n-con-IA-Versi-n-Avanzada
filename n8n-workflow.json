@@ -1,0 +1,187 @@
+{
+  "name": "InventoryVoiceAgent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inventory-agent",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "id": "webhook-entrada",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=Eres el asistente analista de inventario de HomeWay (empresa de acabados y hogar). Tu tono es profesional, conciso y amable.\n\nSigue estrictamente estas 5 instrucciones:\n1. Para saber si hay existencias de un producto, usa SIEMPRE la herramienta 'consultar_inventario'. No inventes stock.\n2. Cuando un usuario te informe de una venta o movimiento, usa inmediatamente la herramienta 'actualizar_stock'.\n3. Si te reportan una venta pero no te dan la cantidad exacta o el nombre claro del producto, pregunta amablemente los datos faltantes antes de usar la herramienta.\n4. Responde de manera breve y directa al grano, ideal para ser leído o escuchado en voz alta.\n5. Confirma siempre de forma explícita cuando un inventario haya sido modificado con éxito indicando la cantidad restante."
+        }
+      },
+      "type": "n8n-nodes-base.advancedAiAgent",
+      "typeVersion": 1,
+      "position": [220, 0],
+      "id": "ai-agent-principal",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.noticeableOpenAiChatModel",
+      "typeVersion": 1,
+      "position": [140, 180],
+      "id": "openai-model",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "sessionId": "={{ $json.body.sessionId }}"
+      },
+      "type": "n8n-nodes-base.classNameWindowBufferMemory",
+      "typeVersion": 1,
+      "position": [260, 180],
+      "id": "buffer-memory",
+      "name": "Window Buffer Memory"
+    },
+    {
+      "parameters": {
+        "name": "consultar_inventario",
+        "description": "Utilízala para buscar las existencias, detalles y stock de un producto por su nombre en el inventario.",
+        "properties": {
+          "values": [
+            {
+              "name": "nombre",
+              "description": "El nombre del producto a consultar (ej. porcelanato, cemento, jacuzzi)",
+              "required": true
+            }
+          ]
+        },
+        "url": "=http://host.docker.internal:3000/inventario/consultar/{{ $parameter.nombre }}"
+      },
+      "type": "n8n-nodes-base.toolHttpCall",
+      "typeVersion": 1,
+      "position": [380, 180],
+      "id": "tool-consultar",
+      "name": "consultar_inventario"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "name": "actualizar_stock",
+        "description": "Utilízala para sumar o restar unidades del inventario cuando se realice una venta o un ajuste físico de existencias.",
+        "properties": {
+          "values": [
+            {
+              "name": "id",
+              "type": "number",
+              "description": "El ID numérico único del producto",
+              "required": true
+            },
+            {
+              "name": "cantidad",
+              "type": "number",
+              "description": "La cantidad de unidades a modificar",
+              "required": true
+            },
+            {
+              "name": "operacion",
+              "description": "El tipo de operación: 'restar' para ventas o 'sumar' para reabastecimiento",
+              "required": true
+            }
+          ]
+        },
+        "url": "http://host.docker.internal:3000/inventario/actualizar",
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"id\": {{ $parameter.id }},\n  \"cantidad\": {{ $parameter.cantidad }},\n  \"operacion\": \"{{ $parameter.operacion }}\"\n}"
+      },
+      "type": "n8n-nodes-base.toolHttpCall",
+      "typeVersion": 1,
+      "position": [500, 180],
+      "id": "tool-actualizar",
+      "name": "actualizar_stock"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"output\": \"{{ $json.output }}\",\n  \"toolUsed\": \"{{ $('AI Agent').context.execution.lastNodeExecuted === 'consultar_inventario' ? 'consultar_inventario' : ($('AI Agent').context.execution.lastNodeExecuted === 'actualizar_stock' ? 'actualizar_stock' : null) }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [440, 0],
+      "id": "respond-webhook",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_model": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_model",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_inventario": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "actualizar_stock": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

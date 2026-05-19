@@ -1,0 +1,44 @@
+{
+  "productos": [
+    {
+      "id": "P001",
+      "nombre": "Porcelanato Mármol Blanco 60x60",
+      "categoria": "Pisos",
+      "stock": 117,
+      "unidad": "cajas",
+      "precio_unitario": 85000
+    },
+    {
+      "id": "P002",
+      "nombre": "Pintura Blanco Mate 4L",
+      "categoria": "Pinturas",
+      "stock": 80,
+      "unidad": "galones",
+      "precio_unitario": 42000
+    },
+    {
+      "id": "P003",
+      "nombre": "Grifo Monocomando Cocina",
+      "categoria": "Grifería",
+      "stock": 22,
+      "unidad": "unidades",
+      "precio_unitario": 210000
+    },
+    {
+      "id": "P004",
+      "nombre": "Cerámica Rustica Beige 33x33",
+      "categoria": "Pisos",
+      "stock": 200,
+      "unidad": "cajas",
+      "precio_unitario": 38000
+    },
+    {
+      "id": "P005",
+      "nombre": "Silicona Transparente 280ml",
+      "categoria": "Accesorios",
+      "stock": 57,
+      "unidad": "tubos",
+      "precio_unitario": 12000
+    }
+  ]
+}
